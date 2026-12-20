@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Демо Bootstrap</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+</head>
+
+<body>
+    <main class="container py-3">
+        <h1 class="h4 mb-3">Панель администратора</h1>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Пользователь</th>
+                    <th>Помещение</th>
+                    <th>Дата</th>
+                    <th>Оплата</th>
+                    <th>Статус</th>
+                </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+        </table>
+        <p id="msg" class="text-danger mt-2"></p>
+        <script>
+            const rows = document.getElementById('rows');
+            const msg = document.getElementById('msg');
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", String.fromCharCode(39));
+            }
+
+            async function load() {
+                const res = await fetch('/api/admin/requests');
+                if (!res.ok) {
+                    location.href = '/login.html';
+                    return;
+                }
+                const items = await res.json();
+                rows.innerHTML = items.map((r) => `
+                    <tr data-testid="admin-row">
+                        <td>${escapeHtml(r.fullname)} (${escapeHtml(r.login)})</td>
+                        <td>${escapeHtml(r.room)}</td>
+                        <td>${escapeHtml(r.start_date)}</td>
+                        <td>${escapeHtml(r.payment)}</td>
+                        <td>
+                            <select class="form-select" data-testid="admin-status" onchange="setStatus(${r.id}, this.value)">
+                                <option value="Новая" ${r.status === 'Новая' ? 'selected' : ''}>Новая</option>
+                                <option value="Мероприятие назначено" ${r.status === 'Мероприятие назначено' ? 'selected' : ''}>Мероприятие назначено</option>
+                                <option value="Завершено" ${r.status === 'Завершено' ? 'selected' : ''}>Завершено</option>
+                            </select>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            async function setStatus(id, status) {
+                msg.textContent = '';
+                const res = await fetch(`/api/admin/requests/${id}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status })
+                });
+                if (res.status === 401 || res.status === 403) {
+                    location.href = '/login.html';
+                    return;
+                }
+                msg.textContent = res.ok ? 'Статус обновлён.' : 'Ошибка обновления статуса.';
+            }
+
+            load();
+        </script>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
+        crossorigin="anonymous"></script>
+</body>
+
+</html>

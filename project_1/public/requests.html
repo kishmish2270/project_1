@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Демо Bootstrap</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+</head>
+
+<body>
+    <main class="container py-3">
+        <div class="mb-3">
+            <a href="/requests.html" class="me-2">Мои заявки</a>
+            <a href="/create.html">Новая заявка</a>
+        </div>
+        <h1 class="h4 mb-3">Мои заявки</h1>
+        <table class="table table-bordered" data-testid="req-list">
+            <thead>
+                <tr>
+                    <th>Помещение</th>
+                    <th>Дата</th>
+                    <th>Оплата</th>
+                    <th>Статус</th>
+                    <th>Отзыв</th>
+                </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+        </table>
+        <p id="msg" class="text-danger mt-2"></p>
+        <script>
+            const rows = document.getElementById('rows');
+            const msg = document.getElementById('msg');
+
+            function escapeHtml(value) {
+                return String(value ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#39;');
+            }
+
+            async function load() {
+                const res = await fetch('/api/requests');
+                if (res.status === 401) {
+                    location.href = '/login.html';
+                    return;
+                }
+                const items = await res.json();
+                rows.innerHTML = items.map((r) => `
+                    <tr>
+                        <td>${escapeHtml(r.room)}</td>
+                        <td>${escapeHtml(r.start_date)}</td>
+                        <td>${escapeHtml(r.payment)}</td>
+                        <td>${escapeHtml(r.status)}</td>
+                        <td>
+                            <textarea class="form-control mb-2" data-testid="req-review" id="rev-${r.id}">${escapeHtml(r.review)}</textarea>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="saveReview(${r.id})">Сохранить</button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            async function saveReview(id) {
+                msg.textContent = '';
+                const review = document.getElementById(`rev-${id}`).value;
+                const res = await fetch(`/api/requests/${id}/review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ review })
+                });
+                if (res.status === 401) {
+                    location.href = '/login.html';
+                    return;
+                }
+                msg.textContent = res.ok ? 'Отзыв сохранён.' : 'Ошибка сохранения отзыва.';
+            }
+
+            load();
+        </script>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
+        crossorigin="anonymous"></script>
+</body>
+
+</html>

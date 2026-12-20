@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Демо Bootstrap</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" rel="stylesheet"
+        integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+</head>
+
+<body>
+    <form id="reqForm">
+        <div class="mb-3">
+            <a href="/requests.html" class="me-2">Мои заявки</a>
+            <a href="/create.html">Новая заявка</a>
+        </div>
+        <div class="mb-3">
+            <label for="reqRoom" class="form-label">Помещение</label>
+            <input type="text" class="form-control" id="reqRoom" name="room" data-testid="req-room"
+                placeholder="аудитория, коворкинг или кинозал" required>
+        </div>
+        <div class="mb-3">
+            <label for="reqDate" class="form-label">Желаемая дата начала</label>
+            <input type="text" class="form-control" id="reqDate" name="start_date" data-testid="req-date"
+                placeholder="Желаемая дата начала" required>
+        </div>
+        <div class="mb-3">
+            <label for="reqPayment" class="form-label">Способ оплаты</label>
+            <select class="form-select" id="reqPayment" name="payment" data-testid="req-payment" required>
+                <option value="При очном посещении">При очном посещении</option>
+                <option value="Переводом по системе СБП">Переводом по системе СБП</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary" data-testid="req-submit">Отправить</button>
+        <p id="msg" class="text-danger mt-2"></p>
+        <script>
+            const reqForm = document.getElementById('reqForm');
+            const msg = document.getElementById('msg');
+
+            reqForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                msg.textContent = '';
+                const body = Object.fromEntries(new FormData(reqForm));
+                const res = await fetch('/api/requests', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                if (res.ok) location.href = '/requests.html';
+                else msg.textContent = (await res.json()).error || 'Ошибка отправки заявки.';
+            });
+        </script>
+    </form>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz"
+        crossorigin="anonymous"></script>
+</body>
+
+</html>
